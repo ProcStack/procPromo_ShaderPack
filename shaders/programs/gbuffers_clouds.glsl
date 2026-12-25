@@ -186,6 +186,7 @@ void main() {
   float toUpFitted = toUp*.05+1.0;
   float dayNightBlend = dayNight*.5+.5;
   float toSunMoon = dot(vNormal, sunVecNorm);
+  float toSunMoonFitted = abs(toSunMoon*.6+.4)*.4+.6;
 
 	// -- -- --
 
@@ -214,6 +215,7 @@ void main() {
     //baseCd.rgb = vec3(1.0); // I have no clue, things keep acting odd
     outCd.rgb *= mix( cloudNightTint, cloudDayTint, dayNightBlend);
     outCd.rgb *= vec3(toUpFitted);
+    outCd.rgb *= vec3(mix(.7, toSunMoonFitted, depth));
   }
   
 	// -- -- --
@@ -250,7 +252,6 @@ void main() {
 
   }
 
-
 	// -- -- --
 
   // Rain Darkening
@@ -259,15 +260,6 @@ void main() {
   float rainStrFitInverseFit = rainStrFitInverse*.7+.3;
   outCd.rgb = mix( outCd.rgb, length(color.rgb)*vec3(.5), rainStrFit);
   
-	// -- -- --
-
-  float distToSunMoon = biasToOne( abs(dot(normalize(sunPosition), normalize(vLocalPos.xyz))), 0.75 );
-  distToSunMoon = ( distToSunMoon * distToSunMoon );
-
-  float toSunMoonShading = abs(toSunMoon*.6+.4)*.3+.7;
-
-  outCd.rgb = mix( outCd.rgb*mix(1.0, toSunMoonShading, depth*distToSunMoon), vec3( luma(color.rgb) ), rainStrFit);
-
 	// -- -- --
 
   // Distant fade out of horizon clouds
@@ -283,6 +275,7 @@ void main() {
   float sunGlowMult = .65*rainStrFitInverseFit;
   float moonPhaseMult = (1+mod(moonPhase+3,8))*.25;
   moonPhaseMult = min(1.0,moonPhaseMult) - max(0.0, moonPhaseMult-1.0);
+
   
 	// -- -- --
 	
@@ -314,17 +307,15 @@ void main() {
 	
 	// -- 
 	
-  float toSunFit = toSun*-0.5+.5;
-
   // Add glow around sun
 	float sunGlowFit = (rainStrFitInverse*.6+.05);
-  outCd.rgb += vec3( min(1.0,-log(pow(toSunFit,(0.20+rainStrFit)*riseSetInf))) * sunGlowFit );
+  outCd.rgb += vec3( min(1.0,-log(pow(toSun*-.5+.5,(0.20+rainStrFit)*riseSetInf))) * sunGlowFit );
 	
   // Add glow around moon
 	//   moonPhaseMultFit multiplied number is glow's reach from moon
 	//   moonPhaseMultFit added number is glow base influence around moon
 	float moonPhaseMultFit = moonPhaseMult*.35+.05;
-  outCd.rgb += vec3( max( 0.0, moonPhaseMultFit - clamp( -log(pow(toSunFit,6.0-moonPhaseMult*3.0)), 0.0,1.0)) * sunGlowFit );
+  outCd.rgb += vec3( max( 0.0, moonPhaseMultFit - clamp( -log(pow(toSun*-.5+.5,6.0-moonPhaseMult*3.0)), 0.0,1.0)) * sunGlowFit );
 	
 	
 	// -- -- --
@@ -416,16 +407,18 @@ void main() {
   
   // -- -- --
 
+  outCd.rgb = mix( outCd.rgb, vec3( luma(color.rgb) ), rainStrFit);
   //outCd.rgb *= vToCam;
   //outCd.rgb *= clamp( vToCam*1.5-0.45, 0.8, 1.0 );
-  //outCd.rgb = vec3( distToSunMoon );
+  //outCd.rgb = vec3(1.0);
   //outCd.a=1.0;
 
-  #if ( DebugView == DEBUG_CompareVanilla )
+  #if ( DebugView == 5 )
     float debugBlender = step( .0, vLocalPos.x);
     outCd = mix( baseCd*color, outCd, debugBlender);
   #endif
   
+
   gl_FragData[0] = outCd;
   gl_FragData[1] = vec4( vec3(1.0), 1.0-min(.9999,gl_FragCoord.w));
   //gl_FragData[1] = vec4(vPos.xyz, 1.0-min(.9999,gl_FragCoord.w));

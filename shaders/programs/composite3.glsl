@@ -79,7 +79,7 @@ void main() {
   //sampleCdAlpha = min(1.0, sampleCdAlpha+max(0.0, GlowBrightness-1.0));
   
   int reachSteps = 7 + BaseQuality*6 ;
-  float texScalar = 8.0-reachDist*5.0;
+  float texScalar = 13.0-reachDist*5.0;
   vec2 texelRes = vec2(0.0,texelSize.x * texScalar * reachDist);
   //texelRes = vec2(0.0,0.0);
   

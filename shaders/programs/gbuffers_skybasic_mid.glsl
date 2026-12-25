@@ -192,7 +192,7 @@ if( BaseQuality > 0 ){
 
   outCd.rgb = mix(fogCd, skyCd, upDot);
   
-  #if ( DebugView == DEBUG_CompareVanilla )
+  #if ( DebugView == 5 )
     float debugBlender = step( .0, basePos.x);
     outCd.rgb = mix( skyColor, outCd.rgb, debugBlender);
   #endif

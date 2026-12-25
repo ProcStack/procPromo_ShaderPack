@@ -236,10 +236,10 @@ void main() {
   vShadowPush = 1.0-abs(gl_Normal.y);//step( 0.000001, shadowNormal.y );
 
 	
-  #if ( DebugView == DEBUG_ShadowDebug ) // Debug Vision : Shadow Debug
+  #if ( DebugView == 4 ) // Debug Vision : Shadow Debug
 		// Verts push out on the left side of the screen
     //   Showing how far its sampling for the shadow base value
-    position = vec4(mat3(gbufferModelView) * (shadowPosition.xyz+shadowPush*clamp(1.0-position.x,0.0,1.0)) + gbufferModelView[3].xyz, 1.0);
+    position = mat3(gbufferModelView) * (shadowPosition.xyz+shadowPush*clamp(1.0-position.x,0.0,1.0)) + gbufferModelView[3].xyz;
   #endif
 
 
@@ -840,7 +840,6 @@ void main() {
 
 	//vec2 screenSpace = (vPos.xy/vPos.z)  * vec2(aspectRatio);
 	vec2 screenSpace = (vPos.xy/vPos.z)*.85;//  * vec2(aspectRatio);
-  float screenSpaceXBase = screenSpace.x;
   screenSpace *= screenSpace;
 
   float toNightVision = nightVision;//*.65;
@@ -905,7 +904,7 @@ void main() {
 	//baseTxCd.a = max(baseTxCd.a * vColor.a, vAlphaRemove)  ;
 	baseTxCd.a = max(baseTxCd.a, vAlphaRemove)  ;
 
-	#if( DebugView == DEBUG_CompareVanilla )
+	#if( DebugView == 5 )
 		baseTxCd.a = mix(baseTxCd.a, 1.0, step(screenSpace.x,.0)*vAlphaRemove);
 	#else
 		baseTxCd.a = mix(baseTxCd.a, 1.0, vAlphaRemove) * vAlphaMult;
@@ -925,11 +924,19 @@ void main() {
 	/*
   if ( DetailBlurring > 0.0 ){
 		// Split Screen "Blur Comparison" Debug View
-    vec2 uvLimitPerc = vec2( 1.0, 1.0 ); // Vertical half slab limits is X, Horizontal is Y
-    //diffuseSampleXYZFetch( gcolor, tuv, texcoordmid, texelSize, uvLimitPerc, vShiftUVs, DetailBlurring, baseCd, txCd, avgDelta);
-    //diffuseSampleXYZFetch( gcolor, tuv, texcoordmid, texelSize, screenSpace.x, baseCd, txCd, avgDelta);
-    //diffuseSampleXYZ( gcolor, tuv, vtexcoordam, texelSize, vShiftUVs, DetailBlurring, baseCd, txCd, avgDelta );
-    diffuseSampleLiteXYZ( gcolor, tuv, vtexcoordam, texelSize, vShiftUVs, DetailBlurring, baseCd, txCd, avgDelta );
+		#if ( DebugView == 1 )
+			float debugDetailBlurring = clamp((screenSpace.y/(aspectRatio*.8))*.5+.5,0.0,1.0)*2.0;
+			//debugDetailBlurring *= debugDetailBlurring;
+			debugDetailBlurring = mix( DetailBlurring, debugDetailBlurring, step(screenSpace.x,0.75));
+			//diffuseSampleXYZ( gcolor, tuv, vtexcoordam, texelSize, vShiftUVs, debugDetailBlurring, baseCd, txCd, avgDelta );
+			diffuseSampleLiteXYZ( gcolor, tuv, vtexcoordam, texelSize, vShiftUVs, debugDetailBlurring, baseCd, txCd, avgDelta );
+		#else
+			vec2 uvLimitPerc = vec2( 1.0, 1.0 ); // Vertical half slab limits is X, Horizontal is Y
+			//diffuseSampleXYZFetch( gcolor, tuv, texcoordmid, texelSize, uvLimitPerc, vShiftUVs, DetailBlurring, baseCd, txCd, avgDelta);
+			//diffuseSampleXYZFetch( gcolor, tuv, texcoordmid, texelSize, screenSpace.x, baseCd, txCd, avgDelta);
+			//diffuseSampleXYZ( gcolor, tuv, vtexcoordam, texelSize, vShiftUVs, DetailBlurring, baseCd, txCd, avgDelta );
+			diffuseSampleLiteXYZ( gcolor, tuv, vtexcoordam, texelSize, vShiftUVs, DetailBlurring, baseCd, txCd, avgDelta );
+		#endif
 	}else{
 		txCd = texture(gcolor, tuv);
 	}*/
@@ -975,6 +982,16 @@ void main() {
 	//txCd.rgb = mix(baseCd.rgb, txCd.rgb, avgDelta);
 	txCd.rgb = mix(txCd.rgb, vColor.rgb, vAlphaRemove);
 	
+	
+	
+	
+
+// Side by side of active blurring and no blurring
+//   Other shader effects still applied though
+	#if ( DebugView == 1 )
+		txCd = mix( texture(gcolor, tuv), txCd, step(0.0, screenSpace.x+.75) );
+	#endif
+
 
 // -- -- -- -- -- -- -- --
 
@@ -1161,7 +1178,7 @@ vec3 outShadowPos = vPos.xyz;
   shadowAvg = mix( mix(1.0,(shadowAvg*shadowSurfaceInf),shadowValid), min(shadowAvg,shadowSurfaceInf), shadowAvg*shadowValid)
                     * skyBrightness * rainStrengthInv * nightLightInfluence;
                     //* skyBrightness * rainStrengthInv * moonPhaseMultTerrain * nightLightInfluence;
-  //shadowAvg = mix( 0.0,mix( shadowAvg, shadowAvg*moonPhaseMultTerrain, moonInf), eyeBrightnessFit);
+  shadowAvg = mix( 0.0,mix( shadowAvg, shadowAvg*moonPhaseMultTerrain, moonInf), eyeBrightnessFit);
 
 
   // -- -- --
@@ -1657,10 +1674,22 @@ float skyGreyInf = 0.0;
 // -- Debugging Views - -- --
 // -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
 
+// Debug View - Detail Bluring
+//   Display a blending to the texture bluring vertically
+#if ( DebugView == 1 )
+	outCd.rgb=mix( outCd.rgb, vec3((screenSpace.y/(aspectRatio*.8))*.5+.5), step(abs(screenSpace.x+.75), .05));
+	outCd.rgb = mix( outCd.rgb, vec3(1.0,0.0,0.0), step( 0.5, abs(outCd.r-.5)));
+	
+	//DetailBlurring 0.0-2.0
+	float shifter=1.0-(screenSpace.x*.68-.51);
+	outCd.rgb = mix( outCd.rgb, vec3(step(shifter, DetailBlurring*.5)), step(0.0,screenSpace.x-0.75)*step(1.15,screenSpace.y));
+	
+	outCd.rgb=mix( outCd.rgb, vec3(0.0), step(abs(screenSpace.x-0.75), .0012));
+	
 // Debug View - Shadow Debug
 //   Display vertex offsets for where in space they are
 //     Sampling the shadow map from
-#if ( DebugView == DEBUG_ShadowDebug )
+#elif ( DebugView == 4 )
 	outCd.rgb=mix(outCd.rgb, vec3(lightCd), step(0.0,screenSpace.x));
 #endif
 
@@ -1669,11 +1698,11 @@ float skyGreyInf = 0.0;
 //   Display a side by side view of
 //     Default Vanilla next to procPromo
 //   (The post processing effects still display tho...)
-#if ( DebugView == DEBUG_CompareVanilla )
+#if ( DebugView == 5 )
 	vec4 debugCd = texture(gcolor, tuv);
 	vec4 debugLightCd = texture(lightmap, luv);
 	
-	float debugBlender = step( .0, screenSpaceXBase);
+	float debugBlender = step( .0, screenSpace.x);
 	float debugFogInf = min(1.0,depth*2.0);
 	
 	debugFogInf=clamp(((1.0-gl_FragCoord.w)-.997)*800.0+screenDewarp*.2,0.0,1.0);
@@ -1682,7 +1711,6 @@ float skyGreyInf = 0.0;
 	//debugCd = debugCd * debugLightCd * vec4(vColor.rgb*(1.0-debugBlender)+(debugBlender),1.0) * vColor.aaaa;
 	debugCd = debugCd * debugLightCd * vColor * vColor.aaaa;
 	outCd.rgb = mix( outCd.rgb, debugCd.rgb, debugBlender);
-	//outCd.rgb = vec3(debugBlender);
 #endif
 
 // -- -- --

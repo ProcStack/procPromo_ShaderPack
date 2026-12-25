@@ -56,7 +56,7 @@ const int colortex10Format = RGBA16F;
   uniform sampler2D colortex0; // Diffuse Pass
   uniform sampler2D colortex1; // Depth Pass
   uniform sampler2D colortex2; // Normal Pass
-  uniform sampler2D colortex9; 
+  uniform sampler2D colortex9; // Bind 17
   uniform vec2 texelSize;
   uniform float far;
 
@@ -130,10 +130,10 @@ const int colortex10Format = RGBA16F;
 
 
     vec2 lightOffsetCdBase = texture2D(gaux1, vUv).rb; // Depth and offset amount
-    float lightCdBase = lightOffsetCdBase.r; // Block Lighting
+    float lightCdBase = lightOffsetCdBase.r; // Depth
     float lightOffset = lightOffsetCdBase.g; // Offset amount
     float shadowSurfaceSunDot = texture2D(colortex2, vUv).a; // Shadow Position and Depth
-    float lightValBase = texture2D(colortex9, vUv*.5).r; // Shadow Position and Depth
+    float lightValBase = texture2D(colortex9, vUv).r; // Shadow Position and Depth
     vec4 shadowPosDepthBase = texture2D(colortex1, vUv); // Shadow Position and Depth
     vec3 posBase = shadowPosDepthBase.rgb;
     float depthBase = shadowPosDepthBase.a;
@@ -173,15 +173,6 @@ const int colortex10Format = RGBA16F;
     float invDepth = 1.0-sceneDepth*sceneDepth;
     float localInvDepth = invDepth*1.1; // Remove close-to-cam depth shadow artifacts
     
-
-
-    // -- -- -- -- -- -- -- -- -- -- --
-    // -- Initial Surface Shadow  -- -- --
-    // -- -- -- -- -- -- -- -- -- -- -- -- --
-
-    // Non-ray based
-    //  Just the surface's actual shadow value
-
     #if ShadowSampleCount == 1
       multiSampleLight = multiSampleLight;
       //multiSampleLight = 1.0-(1.0-biasToOne(multiSampleLight, 2.0))*.55;
@@ -212,13 +203,7 @@ const int colortex10Format = RGBA16F;
     #endif
     multiSampleLight=clamp((1.0-(1.0-biasToOne(multiSampleLight, 2.0))*.55)-.1+isSky, 0.0, 1.0);
 
-
-
-
-    // -- -- -- -- -- -- -- -- -- -- -- --
-    // -- Crepuscular ray march setup - -- --
-    // -- -- -- -- -- -- -- -- -- -- -- -- -- --
-
+    // Crepuscular ray march setup
 
     // Crepuscular rays min of .75 and max of .9995 of depth range
     vec3 shadowOrigin = (sceneWorldPos+shadowPosOffset-.5)*.98+.5;
@@ -261,29 +246,15 @@ const int colortex10Format = RGBA16F;
       rayLight += lightVisibility ;
     }
 
-
-    float rays = min(1.0, rayLight / float(VolumeRayCount) * 1.5 );
-
-
-
-
-
-    // -- -- -- -- -- -- -- -- -- --
-    // -- Modify Shadow Values -- -- --
-    // -- -- -- -- -- -- -- -- -- -- -- --
-
-    // Fit shadow values to depth
-
+    float moonAmbianceInf =  moonInf;
+    float depthInf = 1.0-min(1.0,max(0.0, depthBase*depthBase-.9 - isSky)*6.2);
     float depthDotInf = 1.0-min(1.0,max(0.0, depthBase-.65 - isSky)*4.2);
     float shadowBlend = clamp(biasToOne(depthBase*depthBase-.5), 0.0, 1.0);
-    
+
+    float rays = min(1.0, rayLight / float(VolumeRayCount) * 1.5 );
     rays = min( rays*1.3 , shadowSurfaceSunDot*.75+.25) * min(1.0,shadowSurfaceSunDot+(1.0-depthDotInf));
     rays = mix( multiSampleLight, rays, shadowBlend);
 
-    // -- -- --
-
-    float moonAmbianceInf =  moonInf;
-    float depthInf = 1.0-min(1.0,max(0.0, depthBase*depthBase-.9 - isSky)*6.2);
 
     //depthInf = mix( max(lightCdBase,isSky)*.62+.38, min(1.0,max(0.0, lightCdBase-.4)*2.5*depthInf ), moonAmbianceInf);
     //depthInf = mix( 1.0, min(1.0,max(0.0, lightCdBase-.4)*2.5*depthInf ), moonAmbianceInf);
@@ -298,16 +269,12 @@ const int colortex10Format = RGBA16F;
 
     vec3 rayColor = fogColor*.5;
     float nightLighting = max(0.0, (lightCdBase-.4)*1.5)*moonInf * depthInf;
-    //outCd.rgb = mix( rayColor, vec3( 1.0 ), min(1.0, max(rays,isSky)+(1.0-sunMoonCrossFade)+(1.0-clamp(eyeBrightnessFit*2.0-.5,0.0,1.0)) + nightLighting ) );
-    outCd.rgb = mix( rayColor, vec3( 1.0 ), min(1.0, max(rays,isSky)+(1.0-sunMoonCrossFade)) + nightLighting ) ;
+    outCd.rgb = mix( rayColor, vec3( 1.0 ), min(1.0, max(rays,isSky)+(1.0-sunMoonCrossFade)+(1.0-clamp(eyeBrightnessFit*2.0-.5,0.0,1.0)) + nightLighting ) );
     
     //outCd.rgb = vec3( multiSampleLight );
     //outCd.rgb *= vec3( mix( 0.0, lightCdBase, (1.0-sunPhaseMult*rayScalar)*eyeBrightnessFit) );
     //outCd.rgb = vec3( max(0.0, (lightCdBase-.4)*1.5)*moonInf );
-
-    //outCd.rgb = mix( vec3(1.0), outCd.rgb, clamp((lightCdBase-.3)*(5.0-(1.0-eyeBrightnessFit)*4.0), 0.0, 1.0));
-    outCd.rgb = mix( vec3(1.0), outCd.rgb, clamp((lightCdBase-.2)*1.3, 0.0, 1.0));
-    //outCd.rgb = vec3(1.0);
+    //outCd.rgb = vec3(rays);
 
     //float viewDot = 1.0-max(0.0,dot(vNormal.xyz, -normalize(vPos.xyz)));
 
@@ -316,7 +283,6 @@ const int colortex10Format = RGBA16F;
     outCd = vec4(1.0,1.0,1.0,0.0);
 #endif
     
-
     gl_FragData[0] = outCd;
     
   }
