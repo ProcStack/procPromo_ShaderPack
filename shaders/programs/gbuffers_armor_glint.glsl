@@ -115,7 +115,7 @@ void main() {
   vec3 glowHSV = rgb2hsv(glowCd);
   glowHSV.z *= step(.7,outCdMin)*.1*(depth*.5+.5);
   
-  #if ( DebugView == 5 )
+  #if ( DebugView == DEBUG_CompareVanilla )
     //vec2 screenSpace = (vPos.xy/vPos.z)  * vec2(aspectRatio);
     float debugBlender = step( .0, screenSpace.x);
     outCd = mix( baseCd, outCd, debugBlender);

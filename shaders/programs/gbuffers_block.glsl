@@ -153,7 +153,7 @@ void main() {
   vShadowPush = 1.0-abs(gl_Normal.y);//step( 0.000001, shadowNormal.y );
 
 
-  #if ( DebugView == 4 ) // Debug Vision : Shadow Debug
+  #if ( DebugView == DEBUG_ShadowDebug ) // Debug Vision : Shadow Debug
 		// Verts push out on the left side of the screen
     //   Showing how far its sampling for the shadow base value
     position.xyz = mat3(gbufferModelView) * (shadowPosition.xyz+shadowPush*clamp(1.0-position.x,0.0,1.0)) + gbufferModelView[3].xyz;
@@ -446,7 +446,7 @@ void main() {
       txCd = texture2D(gcolor, tuv);
     }
 
-  #if ( DebugView == 5 )
+  #if ( DebugView == DEBUG_CompareVanilla )
     float debugDiscard = step( .0, vPos.x);
     if (txCd.a < .2 && debugDiscard==0.0){
       discard;
@@ -688,7 +688,7 @@ vec3 outShadowPos = vPos.xyz;
   //glowHSV.z *= glowInf * (depth*.2+.8) * GlowBrightness * .5;// * lightLuma;
   glowHSV.z *= vGlowMultiplier * glowValueMult;
 
-  #if ( DebugView == 5 )
+  #if ( DebugView == DEBUG_CompareVanilla )
     float debugBlender = step( vPos.x, .0 );
     float debugCdMult=color.r*color.g*color.b;
     debugCdMult = step(.998, debugCdMult);

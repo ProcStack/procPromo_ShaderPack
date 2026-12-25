@@ -531,7 +531,7 @@ void main() {
 //
 
 // Debug - Render Buffers; Depth, Block Lighting, Normal, Glow, Shadow Volume
-#if ( DebugView == 2 )
+#if ( DebugView == DEBUG_RenderBuffers )
 
 	vec2 debugShadowUV = vec2(uv.x*1.225, uv.y)*3.4;
 
@@ -618,7 +618,7 @@ void main() {
   //outCd.rgb = mix( vec3(0.0,1.0,0.0), vec3(1.0,0.0,0.0), uvEdges );
 
 
-#elif ( DebugView == 3 )
+#elif ( DebugView == DEBUG_ShadowCam )
 	//float fitWidth = 1.0 + fract(viewWidth/float(shadowMapResolution))*.5;
 	float fitWidth = 1.0 + aspectRatio*.45;
 	vec2 debugShadowUV = vec2( 1.0-uv.y, (uv.x-.5)*fitWidth+.5)*2.35;
@@ -653,7 +653,7 @@ void main() {
 	
 // Debug - Shadow Debug
 //   Adding the mini cam cause its fun
-#elif ( DebugView == 4 )
+#elif ( DebugView == DEBUG_ShadowDebug )
 	//float fitWidth = 1.0 + fract(viewWidth/float(shadowMapResolution))*.5;
 	float fitWidth = 1.0 + aspectRatio*.45;
 	vec2 debugShadowUV = vec2( 1.0-uv.y, ((uv.x)-.5)*fitWidth+.5)*2.35 + vec2(-1.2,-2.15);
@@ -668,7 +668,7 @@ void main() {
 
 
 // Debug - Vanilla -vs- procPromo Debugger
-#elif ( DebugView == 5 )
+#elif ( DebugView == DEBUG_CompareVanilla )
 	float debugBlender = step( .5, uv.x);
 	outCd = mix( baseCd, outCd, debugBlender);
 #endif

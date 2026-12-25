@@ -80,7 +80,7 @@
   // -- -- -- -- -- -- -- -- --
 
   float jitter(vec2 coord, float seed) {
-    return fract( sin(dot(coord, vec2(12.9898+seed, 78.233-seed*10.0))) * 43758.5453 )*.01-.005;
+    return fract( sin(dot(coord, vec2(12.9898+seed, 78.233-seed*10.0))) * 43758.5453 )*.0075-.000375;
   }
 
   vec3 scatter(vec3 pos, float depth, float seed) {

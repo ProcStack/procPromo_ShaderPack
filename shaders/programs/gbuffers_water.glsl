@@ -143,7 +143,7 @@ void main() {
   
   shadowPos = distortShadowShift(shadowPos);
 
-  #if ( DebugView == 4 ) // Debug Vision : Shadow Debug
+  #if ( DebugView == DEBUG_ShadowDebug ) // Debug Vision : Shadow Debug
 		// Verts push out on the left side of the screen
     //   Showing how far its sampling for the shadow base value
     position.xyz = mat3(gbufferModelView) * (shadowPosition.xyz+shadowPush*clamp(1.0-position.x,0.0,1.0)) + gbufferModelView[3].xyz;
@@ -515,9 +515,9 @@ void main() {
 	  //outCd.rgb = vec3(color* mix(vec4(1.0),txCd,vTextureInf));//+0.5;);
 	  outCd.a = alphaDepth;
 		
-  #if ( DebugView == 5 )
+  #if ( DebugView == DEBUG_CompareVanilla )
     float debugBlender = step( .0, vPos.x);
-    outCd = mix( baseCd*vec4(color.rgb,1.0)*lightVal.xyz, outCd, debugBlender);
+    outCd = mix( baseCd*vec4(color.rgb*lightVal.xyz,1.0), outCd, debugBlender);
   #endif
 	
     float outDepth = 1.0-min(.9999,gl_FragCoord.w);

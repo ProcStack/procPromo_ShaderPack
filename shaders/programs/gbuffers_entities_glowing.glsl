@@ -235,7 +235,7 @@ void main() {
   
   //outCd.rgb=entityColor.rrr;
   
-  #if ( DebugView == 5 )
+  #if ( DebugView == DEBUG_CompareVanilla )
     float debugBlender = step( .0, vPos.x);
     outCd = mix( outCd, txCd, debugBlender);
   #endif
